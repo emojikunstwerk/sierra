@@ -54,7 +54,7 @@ note_duration_range = [3000, 10_000]         # ms
 note_velocity_range = [15, 127]             # note: Animoog has an additional range-scaling parameter (currently @ ~50%) [OP-1 doesn't utilize velocity]
 
 map_alpha = 1        # scaling constant
-map_power = -2       # exponent
+map_power = -0.1     # exponent
 
 
 def setup(csv_name = None, debug = True):
@@ -150,26 +150,26 @@ def make_map():
         'control_delta':    cc_range[1] - cc_range[0]
     })
 
-    data['linear_note_i'] = pd.to_numeric(
+    data['linear_note_i'] = (
         (rep['water_delta'] -                               # invert
             (data.water_mm_sum - rep['water_min']) ) /      # offset
         rep['water_delta'] *                                # unit normalize
         rep['note_i_max']                                   # expand (map to palette)
-    )
+    ).astype(int)
 
-    data['log_note_i'] = pd.to_numeric(
+    data['log_note_i'] = (
         (rep['water_log_delta'] -                           # invert
             (data.water_log - rep['water_log_min']) ) /     # offset
         rep['water_log_delta'] *                            # unit normalize
         rep['note_i_max']                                   # expand (map to palette)
-    )
+    ).astype(int)
 
-    data['pwr_note_i'] = pd.to_numeric(
+    data['pwr_note_i'] = (
         (rep['water_pwr_delta'] -                           # invert
             (data.water_pwr - rep['water_pwr_min']) ) /     # offset
         rep['water_pwr_delta'] *                            # unit normalize
         rep['note_i_max']                                   # expand (map to palette)
-    )
+    ).astype(int)
 
 def make_note_palette():
     """
@@ -214,6 +214,7 @@ def station_to_midi(st, map_mode = None):
     else:
         raise UnrecognizedMap
         
+    note_i = int(note_i)
 
     cc_val = int(
         (st.temp_c - rep['temp_min']) /     # offset
