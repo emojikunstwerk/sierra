@@ -31,10 +31,10 @@ csv_default = 'sierra-prep-elev.csv'    # if no particular data file is requeste
                                         # 'sierra-prep.csv', 'sierra-prep-elev.csv'
 year_range = [2014, 2019]
 
-map_mode_default = "log"                # log, linear, power (affects water data only)
+map_mode_default = "power"              # log, linear, power (affects water data only)
 
 elev_rest           = 4         # ms, step time between feet of elevation
-section_rest        = 3000      # ms, rest time between sections
+section_rest        = 6000      # ms, rest time between sections
 start_elevation_ft  = 10100     # imaginary elevation at which playhead begins (= leading silence)
 
 cc_control          = 80        # which control element to link with temperature metric (Animoog: 80; OP-1: 1, but unused)
@@ -50,11 +50,11 @@ notes = {   # note @ lowest permitted octave (to simplify metric mapping); Animo
 octave_step = 12        # notes per octave
 octave_range = [0, 4]   # data map should span these octaves
 
-note_duration_range = [3000, 10_000]         # ms
+note_duration_range = [3000, 11_500]         # ms
 note_velocity_range = [15, 127]             # note: Animoog has an additional range-scaling parameter (currently @ ~50%) [OP-1 doesn't utilize velocity]
 
-map_alpha = 1        # scaling constant
-map_power = -0.1     # exponent
+map_alpha = 1       # scaling constant
+map_power = -0.05   # exponent
 
 
 def setup(csv_name = None, debug = True):
@@ -165,8 +165,7 @@ def make_map():
     ).astype(int)
 
     data['pwr_note_i'] = (
-        (rep['water_pwr_delta'] -                           # invert
-            (data.water_pwr - rep['water_pwr_min']) ) /     # offset
+        (data.water_pwr - rep['water_pwr_min']) /           # offset
         rep['water_pwr_delta'] *                            # unit normalize
         rep['note_i_max']                                   # expand (map to palette)
     ).astype(int)
