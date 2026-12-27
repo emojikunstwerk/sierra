@@ -31,7 +31,7 @@ csv_default = 'sierra-prep-elev.csv'    # if no particular data file is requeste
                                         # 'sierra-prep.csv', 'sierra-prep-elev.csv'
 year_range = [2014, 2019]
 
-map_mode_default = "power"              # log, linear, power (affects water data only)
+map_mode_default = "power"              # log, linear, power, sigmoid (affects water data only)
 
 elev_rest           = 4         # ms, step time between feet of elevation
 section_rest        = 6000      # ms, rest time between sections
@@ -53,8 +53,9 @@ octave_range = [0, 4]   # data map should span these octaves
 note_duration_range = [3000, 11_500]         # ms
 note_velocity_range = [15, 127]             # note: Animoog has an additional range-scaling parameter (currently @ ~50%) [OP-1 doesn't utilize velocity]
 
-map_alpha = 1       # scaling constant
-map_power = -0.05   # exponent
+pwr_alpha = 1       # scaling constant
+pwr_power = -0.05   # exponent
+sig_alpha = 6.0     # rec. 4-6
 
 
 def setup(csv_name = None, debug = True):
@@ -116,7 +117,8 @@ def make_map():
 
     data = data.assign(
         water_log = np.log(data['water_mm_sum'] + 0.01),
-        water_pwr = map_alpha * (data['water_mm_sum'] ** map_power),
+        water_pwr = pwr_alpha * (data['water_mm_sum'] ** pwr_power),
+        # sigmoid is entangled with the scale map, so it happens later
 
         temp_c    = data['temp_c_max']      # pick one temp stat to be THE temp metric in the score
     )
@@ -125,8 +127,8 @@ def make_map():
         'note_palette': palette,
         'note_i_max':   len(palette) - 1,
 
-        'water_min':    data['water_mm_sum'].min(),
-        'water_max':    data['water_mm_sum'].max(),
+        'water_min':        data['water_mm_sum'].min(),
+        'water_max':        data['water_mm_sum'].max(),
 
         'water_log_min':    data['water_log'].min(),
         'water_log_max':    data['water_log'].max(),
@@ -169,6 +171,19 @@ def make_map():
         rep['water_pwr_delta'] *                            # unit normalize
         rep['note_i_max']                                   # expand (map to palette)
     ).astype(int)
+
+    s_midpoint = np.exp(np.mean(np.log(data.water_mm_sum + 0.01)))  # geomean
+    sig_gain = sig_alpha / rep['water_delta']               # scale gain relative to dist.
+    data['water_sig'] = (1.0 / (1.0 + np.exp(-(             # sigmoid
+        sig_gain *                                          # adjust curve "steepness"
+        (data.water_mm_sum - s_midpoint)                    # offset
+    ))))
+
+    data['sig_note_i'] = (
+        (1.0 - data.water_sig) *                            # invert
+        rep['note_i_max']                                   # expand (map to palette)
+    ).astype(int)
+
 
 def make_note_palette():
     """
