@@ -55,8 +55,9 @@ note_velocity_range = [15, 127]             # note: Animoog has an additional ra
 
 pwr_alpha = 1       # scaling constant
 pwr_power = -0.05   # exponent
-sig_alpha = 6.0     # rec. 4-6
-
+sig_alpha = 4.0     # rec. 4-6
+sig_mid   = 3680.0  # midpoint for centering sigmoid ramp (ref: water geomean is 3680.0)
+    # def geomean(series = data.water_mm_sum): np.exp(np.mean(np.log(series + 0.01))) 
 
 def setup(csv_name = None, debug = True):
     global log
@@ -125,7 +126,7 @@ def make_map():
     
     rep = {
         'note_palette': palette,
-        'note_i_max':   len(palette) - 1,
+        'note_i_max':   len(palette),
 
         'water_min':        data['water_mm_sum'].min(),
         'water_max':        data['water_mm_sum'].max(),
@@ -172,15 +173,27 @@ def make_map():
         rep['note_i_max']                                   # expand (map to palette)
     ).astype(int)
 
-    s_midpoint = np.exp(np.mean(np.log(data.water_mm_sum + 0.01)))  # geomean
     sig_gain = sig_alpha / rep['water_delta']               # scale gain relative to dist.
     data['water_sig'] = (1.0 / (1.0 + np.exp(-(             # sigmoid
         sig_gain *                                          # adjust curve "steepness"
-        (data.water_mm_sum - s_midpoint)                    # offset
+        (data.water_mm_sum - sig_mid)                       # offset / move midpoint of curve
     ))))
 
+    rep.update({
+        'water_sig_min': data['water_sig'].min(),
+        'water_sig_max': data['water_sig'].max()
+    })
+    rep.update({
+        'water_sig_del': rep['water_sig_max'] - rep['water_sig_min']
+    })
+    data['water_sig_resc'] = (
+        (data['water_sig'] - rep['water_sig_min']) / rep['water_sig_del']
+    )
+        # ^ technically rescaling should explicitly select min/max in the
+        # _original_ domain (ie, not that of the transform), but in this case
+        # the value of the output maps directly, so we can cheat
     data['sig_note_i'] = (
-        (1.0 - data.water_sig) *                            # invert
+        (1.0 - data.water_sig_resc) *                       # invert
         rep['note_i_max']                                   # expand (map to palette)
     ).astype(int)
 
