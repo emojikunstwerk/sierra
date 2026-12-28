@@ -50,14 +50,15 @@ notes = {   # note @ lowest permitted octave (to simplify metric mapping); Animo
 octave_step = 12        # notes per octave
 octave_range = [0, 4]   # data map should span these octaves
 
-note_duration_range = [3000, 11_500]         # ms
+note_duration_range = [3000, 11_500]        # ms
 note_velocity_range = [15, 127]             # note: Animoog has an additional range-scaling parameter (currently @ ~50%) [OP-1 doesn't utilize velocity]
 
 pwr_alpha = 1       # scaling constant
 pwr_power = -0.05   # exponent
-sig_alpha = 4.0     # rec. 4-6
+sig_alpha = 10.0    # rec. 4-6
 sig_mid   = 3680.0  # midpoint for centering sigmoid ramp (ref: water geomean is 3680.0)
     # def geomean(series = data.water_mm_sum): np.exp(np.mean(np.log(series + 0.01))) 
+    # data.sort_values(by=['longitude_group','year','elevation_ft']).to_csv("exam-geomean-a10.csv")
 
 def setup(csv_name = None, debug = True):
     global log
